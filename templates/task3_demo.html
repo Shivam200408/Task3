@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 3 – Flask Templates Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --orange: #f78166;
+    --purple: #d2a8ff;
+    --yellow: #e3b341;
+    --text: #c9d1d9;
+    --muted: #8b949e;
+    --editor-bg: #1e1e1e;
+    --editor-line: #2d2d2d;
+    --browser-bg: #f4f4f4;
+    --browser-nav: #333;
+    --browser-card: #fff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  header .badge {
+    display: inline-block;
+    background: rgba(88,166,255,0.15);
+    border: 1px solid rgba(88,166,255,0.4);
+    color: var(--accent);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  header h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #e6edf3;
+    line-height: 1.2;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  header p {
+    color: var(--muted);
+    margin-top: 10px;
+    font-size: 0.95rem;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* ── VS Code Panel ───────────────────────── */
+  .vscode-window {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+
+  .vscode-titlebar {
+    background: #3c3c3c;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vscode-titlebar .dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+  }
+  .dot-red   { background: #ff5f57; }
+  .dot-yellow{ background: #ffbd2e; }
+  .dot-green { background: #28c840; }
+
+  .vscode-titlebar span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #ccc;
+    margin-left: 8px;
+  }
+
+  .vscode-body {
+    display: flex;
+    background: var(--editor-bg);
+    min-height: 480px;
+  }
+
+  .vscode-sidebar {
+    width: 180px;
+    background: #252526;
+    border-right: 1px solid #3c3c3c;
+    padding: 8px 0;
+    flex-shrink: 0;
+  }
+
+  .sidebar-section {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    padding: 8px 12px 4px;
+    text-transform: uppercase;
+  }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #ccc;
+    cursor: default;
+  }
+
+  .sidebar-item.active { background: #094771; color: #fff; }
+  .sidebar-item .icon { font-size: 13px; }
+  .sidebar-item.indent { padding-left: 24px; }
+  .sidebar-item.indent2 { padding-left: 36px; }
+
+  .vscode-editor {
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .editor-tabs {
+    background: #252526;
+    display: flex;
+    border-bottom: 1px solid #3c3c3c;
+  }
+
+  .tab {
+    padding: 7px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    border-right: 1px solid #3c3c3c;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .tab.active { color: #fff; background: var(--editor-bg); border-top: 2px solid var(--accent); }
+
+  .code-area {
+    display: none;
+    padding: 16px 0;
+    overflow-x: auto;
+  }
+  .code-area.visible { display: block; }
+
+  .code-line {
+    display: flex;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  .code-line:hover { background: rgba(255,255,255,0.04); }
+
+  .ln {
+    width: 40px;
+    text-align: right;
+    padding-right: 16px;
+    color: #555;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .code { padding-right: 20px; white-space: pre; }
+
+  /* syntax tokens */
+  .kw { color: #569cd6; }        /* keyword */
+  .fn { color: #dcdcaa; }        /* function */
+  .str { color: #ce9178; }       /* string */
+  .cm { color: #6a9955; }        /* comment */
+  .tag { color: #4ec9b0; }       /* html tag */
+  .attr { color: #9cdcfe; }      /* attribute */
+  .jinja { color: #c586c0; }     /* jinja */
+  .jinja-var { color: #f78c6c; } /* jinja var */
+  .num { color: #b5cea8; }       /* number */
+  .op { color: #d4d4d4; }        /* operator */
+  .imp { color: #c586c0; }       /* import */
+
+  /* ── Browser Panel ───────────────────────── */
+  .browser-window {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+
+  .browser-chrome {
+    background: #292929;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .browser-chrome .dot { width: 11px; height: 11px; border-radius: 50%; }
+
+  .browser-urlbar {
+    flex: 1;
+    background: #1e1e1e;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #aaa;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .browser-urlbar .lock { color: var(--green); font-size: 10px; }
+
+  .browser-tabs-bar {
+    background: #222;
+    display: flex;
+    border-bottom: 1px solid #3c3c3c;
+  }
+
+  .btab {
+    padding: 8px 18px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    border-right: 1px solid #3c3c3c;
+  }
+
+  .btab.active { background: var(--browser-bg); color: #333; font-weight: 600; }
+
+  .browser-viewport {
+    display: none;
+    background: var(--browser-bg);
+    min-height: 440px;
+  }
+
+  .browser-viewport.visible { display: block; }
+
+  /* Rendered website styles */
+  .site-nav {
+    background: #333;
+    padding: 12px 20px;
+    display: flex;
+    gap: 14px;
+  }
+
+  .site-nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: Arial, sans-serif;
+  }
+
+  .site-nav .sep { color: #888; }
+
+  .site-content {
+    max-width: 600px;
+    margin: 30px auto;
+    background: white;
+    padding: 28px 32px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    font-family: Arial, sans-serif;
+  }
+
+  .site-content h1 { font-size: 1.6rem; color: #222; margin-bottom: 8px; }
+  .site-content h2 { font-size: 1.1rem; color: #333; margin: 18px 0 8px; }
+  .site-content p  { color: #555; font-size: 14px; margin-bottom: 10px; }
+  .site-content ul { padding-left: 22px; }
+  .site-content ul li { color: #444; font-size: 14px; margin-bottom: 5px; }
+
+  .site-footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 12px;
+    color: #aaa;
+    font-family: Arial, sans-serif;
+  }
+
+  /* ── Terminal ───────────────────────────── */
+  .terminal-section {
+    max-width: 1300px;
+    margin: 32px auto 0;
+  }
+
+  .terminal-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  .terminal {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  .terminal-bar {
+    background: #161b22;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .terminal-bar .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .terminal-bar span { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); margin-left: 6px; }
+
+  .terminal-body { padding: 16px 20px; }
+
+  .t-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .prompt  { color: var(--green); }
+  .t-cmd   { color: #e6edf3; }
+  .t-out   { color: var(--muted); }
+  .t-url   { color: var(--accent); text-decoration: underline; }
+  .t-warn  { color: var(--yellow); }
+  .t-ok    { color: var(--green); }
+
+  /* ── File Tree ──────────────────────────── */
+  .file-tree-section {
+    max-width: 1300px;
+    margin: 32px auto 0;
+  }
+
+  .section-title {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .file-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 2;
+    display: inline-block;
+    min-width: 280px;
+  }
+
+  .ft-folder { color: var(--accent); }
+  .ft-py     { color: var(--yellow); }
+  .ft-html   { color: var(--orange); }
+  .ft-txt    { color: var(--muted); }
+  .ft-indent { padding-left: 20px; display: block; }
+  .ft-indent2{ padding-left: 40px; display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Python Full Stack · Task 3</div>
+  <h1>Flask <span>Templates</span> & Dynamic Content</h1>
+  <p>VS Code Input → Browser Output · Jinja2 · Flask</p>
+</header>
+
+<!-- File Structure -->
+<div class="file-tree-section">
+  <div class="section-title">📁 Project Structure</div>
+  <div class="file-tree">
+    <span class="ft-folder">📂 flask_task3/</span>
+    <span class="ft-indent"><span class="ft-py">🐍 app.py</span></span>
+    <span class="ft-indent"><span class="ft-folder">📂 templates/</span></span>
+    <span class="ft-indent2"><span class="ft-html">🌐 base.html</span></span>
+    <span class="ft-indent2"><span class="ft-html">🌐 index.html</span></span>
+    <span class="ft-indent2"><span class="ft-html">🌐 about.html</span></span>
+  </div>
+</div>
+
+<!-- Terminal -->
+<div class="terminal-section">
+  <div class="terminal-label">▶ VS Code Integrated Terminal — Running Flask</div>
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <span>bash — flask_task3</span>
+    </div>
+    <div class="terminal-body">
+      <div class="t-line"><span class="prompt">user@pc flask_task3 $</span> <span class="t-cmd">python app.py</span></div>
+      <div class="t-line"><span class="t-warn"> * Serving Flask app 'app'</span></div>
+      <div class="t-line"><span class="t-warn"> * Debug mode: on</span></div>
+      <div class="t-line"><span class="t-ok"> * Running on <span class="t-url">http://127.0.0.1:5000</span></span></div>
+      <div class="t-line"><span class="t-out"> * Restarting with stat</span></div>
+      <div class="t-line"><span class="t-warn"> * Debugger is active!</span></div>
+      <div class="t-line"><span class="t-out">127.0.0.1 - - [GET /] 200 -</span></div>
+      <div class="t-line"><span class="t-out">127.0.0.1 - - [GET /about] 200 -</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Layout: VS Code + Browser -->
+<div style="max-width:1300px; margin: 32px auto 0;">
+  <div class="section-title">⬅ VS Code (Input) &nbsp;&nbsp;&nbsp; ➡ Browser (Output)</div>
+</div>
+
+<div class="layout">
+
+  <!-- VS CODE WINDOW -->
+  <div class="vscode-window">
+    <div class="vscode-titlebar">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <span>flask_task3 — Visual Studio Code</span>
+    </div>
+    <div class="vscode-body">
+      <div class="vscode-sidebar">
+        <div class="sidebar-section">Explorer</div>
+        <div class="sidebar-item"><span class="icon">📂</span> flask_task3</div>
+        <div class="sidebar-item indent"><span class="icon">📂</span> templates</div>
+        <div class="sidebar-item indent2 active"><span class="icon">🌐</span> base.html</div>
+        <div class="sidebar-item indent2"><span class="icon">🌐</span> index.html</div>
+        <div class="sidebar-item indent2"><span class="icon">🌐</span> about.html</div>
+        <div class="sidebar-item indent"><span class="icon">🐍</span> app.py</div>
+      </div>
+
+      <div class="vscode-editor">
+        <div class="editor-tabs">
+          <div class="tab active" onclick="showCode('base')">base.html</div>
+          <div class="tab" onclick="showCode('index')">index.html</div>
+          <div class="tab" onclick="showCode('app')">app.py</div>
+        </div>
+
+        <!-- base.html code -->
+        <div id="code-base" class="code-area visible">
+          <div class="code-line"><span class="ln">1</span><span class="code"><span class="cm">&lt;!-- base.html - Parent Template --&gt;</span></span></div>
+          <div class="code-line"><span class="ln">2</span><span class="code"><span class="tag">&lt;!DOCTYPE html&gt;</span></span></div>
+          <div class="code-line"><span class="ln">3</span><span class="code"><span class="tag">&lt;html&gt;</span></span></div>
+          <div class="code-line"><span class="ln">4</span><span class="code"><span class="tag">&lt;head&gt;</span></span></div>
+          <div class="code-line"><span class="ln">5</span><span class="code">  <span class="tag">&lt;title&gt;</span><span class="jinja">{% block title %}</span>My Website<span class="jinja">{% endblock %}</span><span class="tag">&lt;/title&gt;</span></span></div>
+          <div class="code-line"><span class="ln">6</span><span class="code"><span class="tag">&lt;/head&gt;</span></span></div>
+          <div class="code-line"><span class="ln">7</span><span class="code"><span class="tag">&lt;body&gt;</span></span></div>
+          <div class="code-line"><span class="ln">8</span><span class="code">  <span class="tag">&lt;nav&gt;</span></span></div>
+          <div class="code-line"><span class="ln">9</span><span class="code">    <span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="str">"/"</span><span class="tag">&gt;</span>Home<span class="tag">&lt;/a&gt;</span> |</span></div>
+          <div class="code-line"><span class="ln">10</span><span class="code">    <span class="tag">&lt;a</span> <span class="attr">href</span>=<span class="str">"/about"</span><span class="tag">&gt;</span>About<span class="tag">&lt;/a&gt;</span></span></div>
+          <div class="code-line"><span class="ln">11</span><span class="code">  <span class="tag">&lt;/nav&gt;</span></span></div>
+          <div class="code-line"><span class="ln">12</span><span class="code">  <span class="jinja">{% block content %}{% endblock %}</span></span></div>
+          <div class="code-line"><span class="ln">13</span><span class="code"><span class="tag">&lt;/body&gt;&lt;/html&gt;</span></span></div>
+        </div>
+
+        <!-- index.html code -->
+        <div id="code-index" class="code-area">
+          <div class="code-line"><span class="ln">1</span><span class="code"><span class="cm">&lt;!-- index.html - Extends base --&gt;</span></span></div>
+          <div class="code-line"><span class="ln">2</span><span class="code"><span class="jinja">{% extends "base.html" %}</span></span></div>
+          <div class="code-line"><span class="ln">3</span><span class="code"></span></div>
+          <div class="code-line"><span class="ln">4</span><span class="code"><span class="jinja">{% block title %}</span>Home Page<span class="jinja">{% endblock %}</span></span></div>
+          <div class="code-line"><span class="ln">5</span><span class="code"></span></div>
+          <div class="code-line"><span class="ln">6</span><span class="code"><span class="jinja">{% block content %}</span></span></div>
+          <div class="code-line"><span class="ln">7</span><span class="code">  <span class="tag">&lt;h1&gt;</span>Welcome, <span class="jinja-var">{{ username }}</span>!<span class="tag">&lt;/h1&gt;</span></span></div>
+          <div class="code-line"><span class="ln">8</span><span class="code">  <span class="tag">&lt;p&gt;</span>Today is <span class="jinja-var">{{ date }}</span><span class="tag">&lt;/p&gt;</span></span></div>
+          <div class="code-line"><span class="ln">9</span><span class="code">  <span class="tag">&lt;ul&gt;</span></span></div>
+          <div class="code-line"><span class="ln">10</span><span class="code">    <span class="jinja">{% for item in items %}</span></span></div>
+          <div class="code-line"><span class="ln">11</span><span class="code">      <span class="tag">&lt;li&gt;</span><span class="jinja-var">{{ item }}</span><span class="tag">&lt;/li&gt;</span></span></div>
+          <div class="code-line"><span class="ln">12</span><span class="code">    <span class="jinja">{% endfor %}</span></span></div>
+          <div class="code-line"><span class="ln">13</span><span class="code">  <span class="tag">&lt;/ul&gt;</span></span></div>
+          <div class="code-line"><span class="ln">14</span><span class="code"><span class="jinja">{% endblock %}</span></span></div>
+        </div>
+
+        <!-- app.py code -->
+        <div id="code-app" class="code-area">
+          <div class="code-line"><span class="ln">1</span><span class="code"><span class="imp">from</span> flask <span class="imp">import</span> Flask, render_template</span></div>
+          <div class="code-line"><span class="ln">2</span><span class="code"><span class="imp">from</span> datetime <span class="imp">import</span> datetime</span></div>
+          <div class="code-line"><span class="ln">3</span><span class="code"></span></div>
+          <div class="code-line"><span class="ln">4</span><span class="code">app <span class="op">=</span> Flask(<span class="fn">__name__</span>)</span></div>
+          <div class="code-line"><span class="ln">5</span><span class="code"></span></div>
+          <div class="code-line"><span class="ln">6</span><span class="code"><span class="jinja">@app.route</span>(<span class="str">'/'</span>)</span></div>
+          <div class="code-line"><span class="ln">7</span><span class="code"><span class="kw">def</span> <span class="fn">home</span>():</span></div>
+          <div class="code-line"><span class="ln">8</span><span class="code">  <span class="kw">return</span> <span class="fn">render_template</span>(<span class="str">'index.html'</span>,</span></div>
+          <div class="code-line"><span class="ln">9</span><span class="code">    username=<span class="str">"John"</span>,</span></div>
+          <div class="code-line"><span class="ln">10</span><span class="code">    date=datetime.now().<span class="fn">strftime</span>(<span class="str">"%Y-%m-%d"</span>),</span></div>
+          <div class="code-line"><span class="ln">11</span><span class="code">    items=[<span class="str">'Apple'</span>, <span class="str">'Banana'</span>, <span class="str">'Orange'</span>])</span></div>
+          <div class="code-line"><span class="ln">12</span><span class="code"></span></div>
+          <div class="code-line"><span class="ln">13</span><span class="code"><span class="jinja">@app.route</span>(<span class="str">'/about'</span>)</span></div>
+          <div class="code-line"><span class="ln">14</span><span class="code"><span class="kw">def</span> <span class="fn">about</span>():</span></div>
+          <div class="code-line"><span class="ln">15</span><span class="code">  <span class="kw">return</span> <span class="fn">render_template</span>(<span class="str">'about.html'</span>)</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BROWSER WINDOW -->
+  <div class="browser-window">
+    <div class="browser-chrome">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <div class="browser-urlbar">
+        <span class="lock">🔒</span>
+        <span id="url-display">127.0.0.1:5000/</span>
+      </div>
+    </div>
+
+    <div class="browser-tabs-bar">
+      <div class="btab active" onclick="showPage('home')">🏠 Home</div>
+      <div class="btab" onclick="showPage('about')">ℹ️ About</div>
+    </div>
+
+    <!-- HOME PAGE OUTPUT -->
+    <div id="page-home" class="browser-viewport visible">
+      <div class="site-nav">
+        <a href="#">Home</a>
+        <span class="sep">|</span>
+        <a href="#">About</a>
+      </div>
+      <div style="padding: 0 16px 16px;">
+        <div class="site-content">
+          <h1>Welcome, John!</h1>
+          <p>Today is <strong id="today-date">2025-01-01</strong></p>
+          <h2>Fruit List</h2>
+          <ul>
+            <li>Apple</li>
+            <li>Banana</li>
+            <li>Orange</li>
+          </ul>
+        </div>
+      </div>
+      <div class="site-footer">© 2024 My Flask Website</div>
+    </div>
+
+    <!-- ABOUT PAGE OUTPUT -->
+    <div id="page-about" class="browser-viewport">
+      <div class="site-nav">
+        <a href="#">Home</a>
+        <span class="sep">|</span>
+        <a href="#">About</a>
+      </div>
+      <div style="padding: 0 16px 16px;">
+        <div class="site-content">
+          <h1>About Us</h1>
+          <p>This is a Flask app demonstrating Jinja2 templates.</p>
+          <p>Built with <strong>Flask</strong> and <strong>Jinja2</strong> templates.</p>
+        </div>
+      </div>
+      <div class="site-footer">© 2024 My Flask Website</div>
+    </div>
+  </div>
+</div>
+
+<!-- Explanation boxes -->
+<div style="max-width:1300px; margin: 40px auto 0; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:16px;">
+  <div style="background:#161b22; border:1px solid #30363d; border-radius:10px; padding:20px;">
+    <div style="font-size:11px; color:#8b949e; font-family:'JetBrains Mono',monospace; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">Step 1</div>
+    <div style="color:#58a6ff; font-weight:600; margin-bottom:6px;">Base Template</div>
+    <div style="font-size:13px; color:#8b949e;">base.html defines the shared layout — nav, container, footer — with <code style="color:#c586c0;">{% block %}</code> placeholders for child pages to fill.</div>
+  </div>
+  <div style="background:#161b22; border:1px solid #30363d; border-radius:10px; padding:20px;">
+    <div style="font-size:11px; color:#8b949e; font-family:'JetBrains Mono',monospace; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">Step 2</div>
+    <div style="color:#3fb950; font-weight:600; margin-bottom:6px;">Child Templates</div>
+    <div style="font-size:13px; color:#8b949e;">index.html uses <code style="color:#c586c0;">{% extends %}</code> and overrides only its blocks. Jinja2 merges them at render time.</div>
+  </div>
+  <div style="background:#161b22; border:1px solid #30363d; border-radius:10px; padding:20px;">
+    <div style="font-size:11px; color:#8b949e; font-family:'JetBrains Mono',monospace; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">Step 3</div>
+    <div style="color:#e3b341; font-weight:600; margin-bottom:6px;">Dynamic Data</div>
+    <div style="font-size:13px; color:#8b949e;">Flask passes <code style="color:#f78c6c;">username</code>, <code style="color:#f78c6c;">date</code>, and <code style="color:#f78c6c;">items</code> to <code style="color:#dcdcaa;">render_template()</code>. Jinja2 injects them via <code style="color:#f78c6c;">{{ }}</code>.</div>
+  </div>
+  <div style="background:#161b22; border:1px solid #30363d; border-radius:10px; padding:20px;">
+    <div style="font-size:11px; color:#8b949e; font-family:'JetBrains Mono',monospace; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">Step 4</div>
+    <div style="color:#d2a8ff; font-weight:600; margin-bottom:6px;">For Loop in Template</div>
+    <div style="font-size:13px; color:#8b949e;"><code style="color:#c586c0;">{% for item in items %}</code> loops through Python list and renders each <code style="color:#4ec9b0;">&lt;li&gt;</code> dynamically.</div>
+  </div>
+</div>
+
+<script>
+  // Set today's date
+  document.getElementById('today-date').textContent = new Date().toISOString().slice(0,10);
+
+  function showCode(tab) {
+    document.querySelectorAll('.code-area').forEach(e => e.classList.remove('visible'));
+    document.querySelectorAll('.tab').forEach(e => e.classList.remove('active'));
+    document.getElementById('code-' + tab).classList.add('visible');
+    event.target.classList.add('active');
+
+    // sync sidebar
+    const map = { base: 0, index: 1, app: 3 };
+    document.querySelectorAll('.sidebar-item').forEach(e => e.classList.remove('active'));
+    const items = document.querySelectorAll('.sidebar-item');
+    if (items[map[tab]]) items[map[tab]].classList.add('active');
+  }
+
+  function showPage(page) {
+    document.querySelectorAll('.browser-viewport').forEach(e => e.classList.remove('visible'));
+    document.querySelectorAll('.btab').forEach(e => e.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('visible');
+    event.target.classList.add('active');
+    document.getElementById('url-display').textContent =
+      page === 'home' ? '127.0.0.1:5000/' : '127.0.0.1:5000/about';
+  }
+</script>
+</body>
+</html>
